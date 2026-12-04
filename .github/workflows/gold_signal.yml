@@ -1,0 +1,39 @@
+name: gold-signal
+
+on:
+  schedule:
+    - cron: '3 * * * 1-5'     # 平日、毎時3分（UTC）。1時間足が確定した直後に判定
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: gold-signal
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandas numpy dukascopy-python
+      - name: サインを判定して通知
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUNBUFFERED: '1'
+        run: python gold_signal.py
+      - name: 状態を保存
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A data/state || true
+          git diff --cached --quiet && exit 0
+          git commit -m "ゴールド サイン $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
