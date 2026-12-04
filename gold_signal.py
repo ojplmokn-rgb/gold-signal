@@ -134,6 +134,10 @@ print(head + f"今月の確定損益: {month_pnl.get(mo_now, 0):+.2f}% / ポジ�
 for tr in trades[-5:]:
     print(f"  {jst(tr[0])}→{jst(tr[1])} {'買い' if tr[2] == 1 else '売り'} {tr[3]:,.2f}→{tr[4]:,.2f} {tr[5]} {tr[6]:+.2f}%")
 
+if os.environ.get("TEST_NOTIFY") == "true":
+    st = "ポジションなし" if pos == 0 else f"{'買い' if pos == 1 else '売り'} {e0:,.2f} / 損切り {stop:,.2f}" + ("（建値に移動済み）" if be else "")
+    notify(head + f"\n📣 **テスト通知**です。サインが出るとここにコメントが届きます。\n\nルール上の今の状態: {st}\n今月の確定損益（ルール上）: {month_pnl.get(mo_now, 0):+.2f}%", mo_now)
+
 # ---- 同じ足の通知を二重に送らない ----
 key_fp = f"{STATE_DIR}/last_notified.txt"
 key = f"{T[last]}|" + ",".join(k for k, _ in events)

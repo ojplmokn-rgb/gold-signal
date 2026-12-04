@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '3 * * * 1-5'     # 平日、毎時3分（UTC）。1時間足が確定した直後に判定
   workflow_dispatch:
+    inputs:
+      test:
+        description: 'テスト通知を送る'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -27,6 +32,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PYTHONUNBUFFERED: '1'
+          TEST_NOTIFY: ${{ github.event.inputs.test }}
         run: python gold_signal.py
       - name: 状態を保存
         if: always()
