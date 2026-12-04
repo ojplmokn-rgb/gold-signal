@@ -64,6 +64,7 @@ df = df[df.index <= pd.Timestamp(now.replace(tzinfo=None)) - pd.Timedelta(hours=
 df = df[df.index.dayofweek < 5]
 if os.environ.get("TEST_DROP"): df = df.iloc[:-int(os.environ["TEST_DROP"])]
 O, H, L, C = (df[c].values for c in ["open", "high", "low", "close"]); T = df.index; n = len(C)
+print(f"データ: {T[0]}〜{T[-1]}（UTC・{n}本）")
 
 pc = np.r_[C[0], C[:-1]]
 ATR = pd.Series(np.maximum(H - L, np.maximum(abs(H - pc), abs(L - pc)))).ewm(alpha=1/14, adjust=False).mean().values
