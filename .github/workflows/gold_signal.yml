@@ -1,12 +1,15 @@
 name: gold-signal
 
+# GitHubの定期実行は遅れたり抜けたりするので、3時間ごとに起動して、
+# 1回の実行の中で約5時間半「毎時5分ごろに判定」を続ける（前の実行が動いている間は次が待つ）。
+# 判定が抜けた時間に起きたことは、次の判定でまとめて通知する。
 on:
   schedule:
-    - cron: '3 * * * 1-5'     # 平日、毎時3分（UTC）。1時間足が確定した直後に判定
+    - cron: '5 */3 * * *'
   workflow_dispatch:
     inputs:
       test:
-        description: 'テスト通知を送る'
+        description: 'テスト通知を送る（1回だけ判定）'
         type: boolean
         default: false
 
@@ -21,18 +24,19 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: pip install pandas numpy dukascopy-python
-      - name: サインを判定して通知
+      - name: サインを判定して通知（毎時）
         env:
           GH_TOKEN: ${{ github.token }}
           PYTHONUNBUFFERED: '1'
           TEST_NOTIFY: ${{ github.event.inputs.test }}
+          LOOP_MINUTES: '330'
         run: python gold_signal.py
       - name: 状態を保存
         if: always()
