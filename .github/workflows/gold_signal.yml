@@ -1,7 +1,8 @@
 name: gold-signal
 
-# GitHubの定期実行は遅れたり抜けたりするので、3時間ごとに起動して、
-# 1回の実行の中で約5時間半「毎時5分ごろに判定」を続ける（前の実行が動いている間は次が待つ）。
+# GitHubの定期実行は遅れたり抜けたりするので「リレー方式」で動かす：
+# 1回の実行の中で約5時間半「毎時5分ごろに判定」を続け、終わるときに次の実行を自分で起動する。
+# 定期実行（3時間ごと）はリレーが途切れたときの予備。前の実行が動いている間は次が待つので二重には動かない。
 # 判定が抜けた時間に起きたことは、次の判定でまとめて通知する。
 on:
   schedule:
@@ -14,6 +15,7 @@ on:
         default: false
 
 permissions:
+  actions: write
   contents: write
   issues: write
 
@@ -47,3 +49,8 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "ゴールド サイン $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+      - name: 次の実行を起動（リレー）
+        if: always() && github.event.inputs.test != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run gold_signal.yml --ref main -R ${{ github.repository }} || gh workflow run gold_signal.yml --ref main -R ${{ github.repository }}
